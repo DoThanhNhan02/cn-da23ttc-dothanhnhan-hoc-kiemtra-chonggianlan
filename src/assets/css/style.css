@@ -1,0 +1,19 @@
+/* src/assets/css/style.css */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.card {
+    border-radius: 10px;
+}
+
+/* Khóa giao diện bài thi khi vi phạm */
+.exam-header {
+    border-left: 5px solid #dc3545;
+}
+
+.video-container {
+    background-color: #000;
+    border-radius: 8px;
+    overflow: hidden;
+}

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+
+vendor/
+uploads/videos/*
+uploads/certificates/*
+uploads/excel/*
+
+!uploads/videos/.gitkeep
+!uploads/certificates/.gitkeep
+!uploads/excel/.gitkeep

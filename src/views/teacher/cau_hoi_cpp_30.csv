@@ -1,0 +1,31 @@
+﻿NoiDung,DapAnA,DapAnB,DapAnC,DapAnD,DapAnDung
+"Câu 1: Thư viện chuẩn nào thường dùng để nhập xuất dữ liệu cơ bản bằng cin và cout trong C++?",<stdio.h>,<iostream>,<stdlib.h>,<string.h>,B
+"Câu 2: Trong C++, câu lệnh nào dùng để xuất dữ liệu ra màn hình chuẩn?",cin >> x;,cout << x;,"scanf(""%d"", &x);",printf(x);,B
+"Câu 3: Kiểu dữ liệu nào trong C++ dùng để lưu số thực có độ chính xác kép?",int,float,double,char,C
+"Câu 4: Toán tử nào dùng để lấy địa chỉ ô nhớ của một biến trong C++?",*,&,#,%,B
+"Câu 5: Giá trị của biểu thức 10 / 4 trong C++ (với 10 và 4 là số nguyên) là bao nhiêu?",2.5,2,3,2.0,B
+"Câu 6: Toán tử nào dùng để truy cập thành viên thông qua con trỏ trỏ tới đối tượng?",.,::,->,&,C
+"Câu 7: Vòng lặp nào luôn thực hiện thân vòng lặp ít nhất một lần trước khi kiểm tra điều kiện?",for,while,do-while,foreach,C
+"Câu 8: Từ khóa nào dùng để thoát ngay khỏi vòng lặp hoặc cấu trúc switch hiện tại?",continue,break,return,goto,B
+"Câu 9: Trong C++, chỉ số phần tử đầu tiên của một mảng có giá trị là bao nhiêu?",1,0,-1,Tùy trình biên dịch,B
+"Câu 10: Từ khóa nào dùng để khai báo hằng số trong C++?",static,const,volatile,extern,B
+"Câu 11: Con trỏ NULL hoặc nullptr biểu diễn điều gì trong C++?",Con trỏ trỏ tới vùng nhớ ngẫu nhiên,Con trỏ không trỏ tới đối tượng hợp lệ nào,Con trỏ trỏ tới địa chỉ 1,Con trỏ chỉ đọc,B
+"Câu 12: Cấp phát động một biến kiểu int trên vùng nhớ Heap trong C++ dùng toán tử nào?",malloc(sizeof(int)),new int,alloc int,create int,B
+"Câu 13: Khi cấp phát động bằng toán tử new, cần giải phóng bộ nhớ bằng toán tử nào?",free,delete,remove,clear,B
+"Câu 14: Tham chiếu (Reference) trong C++ khác con trỏ ở điểm nào?",Tham chiếu có thể gán lại trỏ sang biến khác sau khi khởi tạo,Tham chiếu phải được khởi tạo ngay khi khai báo và không thể trỏ null,Tham chiếu dùng toán tử -> để truy cập,Tham chiếu lưu địa chỉ bằng từ khóa ref,B
+"Câu 15: Truyền tham trị (Pass by Value) vào hàm có đặc điểm gì?",Hàm thao tác trực tiếp trên biến gốc ở nơi gọi,Hàm nhận bản sao giá trị của đối số nên không làm đổi biến gốc,Bắt buộc dùng dấu & ở tham số,Chỉ áp dụng cho kiểu dữ liệu mảng,B
+"Câu 16: Truyền tham chiếu (Pass by Reference) trong C++ được ký hiệu như thế nào ở tham số hàm?",*tenBien,&tenBien,#tenBien,@tenBien,B
+"Câu 17: Tính đóng gói (Encapsulation) trong lập trình hướng đối tượng nhằm mục đích gì?",Giấu thông tin nội bộ và kiểm soát truy cập qua phương thức công khai,Cho phép một lớp kế thừa nhiều lớp cha,Cho phép nhiều hàm cùng tên nhưng khác tham số,Tự động giải phóng bộ nhớ khi hết phạm vi,A
+"Câu 18: Phạm vi truy cập nào làm thành viên của lớp chỉ có thể truy cập bên trong lớp đó và các lớp dẫn xuất?",public,private,protected,friend,C
+"Câu 19: Hàm dựng (Constructor) của một lớp trong C++ có đặc điểm nào?",Có kiểu trả về là void,Có tên trùng với tên lớp và không có kiểu trả về,Chỉ được gọi khi hủy đối tượng,Không thể nạp chồng (overload),B
+"Câu 20: Hàm hủy (Destructor) trong C++ có ký hiệu tên như thế nào?",~TenLop(),!TenLop(),#TenLop(),_TenLop(),A
+"Câu 21: Tính đa hình (Polymorphism) lúc chạy trong C++ thường được thực hiện thông qua cơ chế nào?",Nạp chồng toán tử,Hàm ảo (virtual) kết hợp con trỏ/tham chiếu lớp cơ sở,Khai báo biến static,Dùng chỉ thị #define,B
+"Câu 22: Từ khóa nào dùng để đánh dấu một phương thức có thể bị ghi đè (override) ở lớp dẫn xuất?",inline,virtual,mutable,explicit,B
+"Câu 23: Kế thừa đa cấp (Multilevel Inheritance) là gì?",Một lớp kế thừa từ nhiều lớp cha cùng lúc,Lớp C kế thừa từ lớp B và lớp B kế thừa từ lớp A,Nhiều lớp con cùng kế thừa từ một lớp cha,Lớp kế thừa chính nó,B
+"Câu 24: Trong C++, sự khác biệt cơ bản giữa struct và class là gì?",struct không thể có phương thức,Mặc định các thành viên của struct là public còn class là private,class không hỗ trợ kế thừa,struct chỉ dùng cho kiểu số nguyên,B
+"Câu 25: Toán tử nào dùng để truy cập thành viên tĩnh (static) hoặc phạm vi không gian tên (namespace)?",.,::,->,*,B
+"Câu 26: Không gian tên chuẩn chứa hầu hết các thành phần thư viện chuẩn của C++ là gì?",global,std,sys,cpp,B
+"Câu 27: Để đọc/ghi tệp văn bản trong C++, ta thường sử dụng lớp nào trong thư viện <fstream>?",cin và cout,ifstream và ofstream,stringstream,vector và list,B
+"Câu 28: Container nào trong STL lưu trữ phần tử liên tiếp trong bộ nhớ và hỗ trợ truy cập ngẫu nhiên qua chỉ số O(1)?",std::list,std::vector,std::stack,std::queue,B
+"Câu 29: Cấu trúc dữ liệu nào hoạt động theo nguyên tắc vào trước ra trước (FIFO)?",Stack,Queue,Tree,Graph,B
+"Câu 30: Khi thao tác với chuỗi ký tự kiểu std::string, phương thức nào trả về độ dài (số ký tự) của chuỗi?",size() hoặc length(),count(),sizeof(),len(),A
