@@ -15,60 +15,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $maHocVien = (int)($userRow['MaNguoiDung'] ?? 1);
     }
 
-    if (empty($userAnswers)) {
-        header('Location: take-exam.php?course_id=' . $khoaHocID);
-        exit();
-    }
-
     // Lọc lấy danh sách MaCauHoi hợp lệ và khớp với đáp án đã chọn
     $cleanAnswers = [];
-    foreach ($userAnswers as $qId => $ans) {
-        $intId = (int)$qId;
-        if ($intId > 0) {
-            $cleanAnswers[$intId] = trim((string)$ans);
+    if (is_array($userAnswers)) {
+        foreach ($userAnswers as $qId => $ans) {
+            $intId = (int)$qId;
+            $cleanAns = strtoupper(trim((string)$ans));
+            if ($intId > 0 && in_array($cleanAns, ['A', 'B', 'C', 'D'], true)) {
+                $cleanAnswers[$intId] = $cleanAns;
+            }
         }
     }
 
-    if (empty($cleanAnswers)) {
-        header('Location: take-exam.php?course_id=' . $khoaHocID);
-        exit();
-    }
-
-    // 1. Lấy danh sách câu hỏi chuẩn từ SQL Server theo MaCauHoi
-    $questionIds = array_keys($cleanAnswers);
-    $inClause = implode(',', array_fill(0, count($questionIds), '?'));
-
-    $stmt = $conn->prepare("SELECT * FROM dbo.NganHangCauHoi WHERE MaCauHoi IN ($inClause)");
-    $stmt->execute($questionIds);
-    $questions = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // 2. Tự động chấm điểm & Tổng hợp chi tiết Đúng/Sai
     $correctCount = 0;
-    $totalQuestions = count($questions);
+    $totalQuestions = 0;
     $details = [];
+    $score = 0;
 
-    foreach ($questions as $q) {
-        $qID = (int)$q['MaCauHoi'];
-        $userAns = strtoupper($cleanAnswers[$qID] ?? '');
-        $correctAns = strtoupper(trim((string)$q['DapAnDung']));
+    if (!empty($cleanAnswers)) {
+        // 1. Lấy danh sách câu hỏi chuẩn từ SQL Server theo MaCauHoi
+        $questionIds = array_keys($cleanAnswers);
+        $inClause = implode(',', array_fill(0, count($questionIds), '?'));
 
-        if ($userAns !== '' && $userAns === $correctAns) {
-            $correctCount++;
+        $stmt = $conn->prepare("SELECT * FROM dbo.NganHangCauHoi WHERE MaCauHoi IN ($inClause)");
+        $stmt->execute($questionIds);
+        $questions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // 2. Tự động chấm điểm & Tổng hợp chi tiết Đúng/Sai
+        $totalQuestions = count($questions);
+
+        foreach ($questions as $q) {
+            $qID = (int)$q['MaCauHoi'];
+            $userAns = $cleanAnswers[$qID] ?? '';
+            $correctAns = strtoupper(trim((string)$q['DapAnDung']));
+
+            if ($userAns !== '' && $userAns === $correctAns) {
+                $correctCount++;
+            }
+
+            $details[] = [
+                'question_text'  => $q['NoiDung'],
+                'option_a'       => $q['DapAnA'],
+                'option_b'       => $q['DapAnB'],
+                'option_c'       => $q['DapAnC'],
+                'option_d'       => $q['DapAnD'],
+                'user_answer'    => $userAns,
+                'correct_answer' => $correctAns
+            ];
         }
 
-        $details[] = [
-            'question_text'  => $q['NoiDung'],
-            'option_a'       => $q['DapAnA'],
-            'option_b'       => $q['DapAnB'],
-            'option_c'       => $q['DapAnC'],
-            'option_d'       => $q['DapAnD'],
-            'user_answer'    => $userAns,
-            'correct_answer' => $correctAns
-        ];
+        // Tính điểm theo thang 10
+        $score = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 10, 1) : 0;
+    } else {
+        // Không chọn đáp án nào: vẫn cho nộp bài (0 điểm) và lấy tổng số câu của khóa học để đối chiếu
+        $stmtTotal = $conn->prepare("SELECT COUNT(*) FROM dbo.NganHangCauHoi WHERE MaKhoaHoc = :course");
+        $stmtTotal->execute(['course' => $khoaHocID]);
+        $totalQuestions = (int)$stmtTotal->fetchColumn();
+        $score = 0;
     }
-
-    // Tính điểm theo thang 10
-    $score = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 10, 1) : 0;
 
     // 3. Tìm MaBaiThi tương ứng với khóa học (nếu chưa có bài thi thì tạo tạm 1 bài thi mẫu)
     $stmtExam = $conn->prepare("SELECT TOP 1 MaBaiThi FROM dbo.BaiThi WHERE MaKhoaHoc = :course ORDER BY MaBaiThi DESC");
