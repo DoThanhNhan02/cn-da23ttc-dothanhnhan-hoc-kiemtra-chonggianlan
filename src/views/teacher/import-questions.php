@@ -9,6 +9,11 @@ $error = '';
 $danhSachKhoaHoc = [];
 $selectedCourseId = (int)($_GET['course_id'] ?? ($_POST['khoa_hoc_id'] ?? 0));
 
+// Giá trị mặc định cho cấu hình bài thi (sẽ ghi đè theo khóa học nếu có)
+$examTitleDefault = 'Bài kiểm tra trắc nghiệm';
+$examQuestionsDefault = 10;
+$examDurationDefault = 15;
+
 // 1. Truy vấn lấy danh sách khóa học với cơ chế bắt lỗi để kiểm tra
 try {
     $stmt = $conn->prepare("SELECT * FROM KhoaHoc");
@@ -24,6 +29,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'im
     $course_id = (int)($_POST['khoa_hoc_id'] ?? 0);
     $selectedCourseId = $course_id;
 
+    // Lấy & giới hạn số câu hỏi + thời gian làm bài do giảng viên cài
+    $soCauHoi = (int)($_POST['so_luong_cau_hoi'] ?? 10);
+    $thoiGianPhut = (int)($_POST['thoi_gian_lam_bai'] ?? 15);
+    if ($soCauHoi < 1 || $soCauHoi > 100) {
+        $soCauHoi = 10;
+    }
+    if ($thoiGianPhut < 1 || $thoiGianPhut > 240) {
+        $thoiGianPhut = 15;
+    }
+
     if ($course_id <= 0) {
         $error = "<div class='alert alert-danger'>Vui lòng chọn khóa học hợp lệ!</div>";
     } elseif ($file && is_uploaded_file($file)) {
@@ -32,6 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'im
             $success_count = 0;
 
             try {
+                $conn->beginTransaction();
+
                 $stmt_insert = $conn->prepare("
                     INSERT INTO dbo.NganHangCauHoi
                         (MaKhoaHoc, NoiDung, LoaiCauHoi, DapAnA, DapAnB, DapAnC, DapAnD, DapAnDung, Diem)
@@ -66,10 +83,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'im
                     }
                 }
                 fclose($handle);
-                $message = "<div class='alert alert-success'>Đã nhập thành công $success_count câu hỏi vào hệ thống!</div>";
+
+                // Cập nhật hoặc tạo bản ghi BaiThi cho khóa học theo số câu & thời gian giảng viên chọn
+                $stmtExam = $conn->prepare("
+                    SELECT TOP 1 MaBaiThi
+                    FROM dbo.BaiThi
+                    WHERE MaKhoaHoc = :course
+                    ORDER BY MaBaiThi DESC
+                ");
+                $stmtExam->execute(['course' => $course_id]);
+                $maBaiThi = (int)($stmtExam->fetchColumn() ?: 0);
+
+                if ($maBaiThi > 0) {
+                    $stmtUpdExam = $conn->prepare("
+                        UPDATE dbo.BaiThi
+                        SET ThoiGianLamBai = :time,
+                            SoLuongCauHoi  = :qty
+                        WHERE MaBaiThi = :id
+                    ");
+                    $stmtUpdExam->execute([
+                        'time' => $thoiGianPhut,
+                        'qty'  => $soCauHoi,
+                        'id'   => $maBaiThi
+                    ]);
+                } else {
+                    $stmtCourseName = $conn->prepare("SELECT TOP 1 TenKhoaHoc FROM dbo.KhoaHoc WHERE MaKhoaHoc = :id");
+                    $stmtCourseName->execute(['id' => $course_id]);
+                    $tenKhoaHoc = (string)($stmtCourseName->fetchColumn() ?: 'Bài kiểm tra trắc nghiệm');
+
+                    $stmtInsExam = $conn->prepare("
+                        INSERT INTO dbo.BaiThi (MaKhoaHoc, TieuDe, ThoiGianLamBai, SoLuongCauHoi)
+                        VALUES (:course, :title, :time, :qty)
+                    ");
+                    $stmtInsExam->execute([
+                        'course' => $course_id,
+                        'title'  => $tenKhoaHoc,
+                        'time'   => $thoiGianPhut,
+                        'qty'    => $soCauHoi
+                    ]);
+                }
+
+                $conn->commit();
+
+                $stmtCountQ = $conn->prepare("SELECT COUNT(*) FROM dbo.NganHangCauHoi WHERE MaKhoaHoc = :course");
+                $stmtCountQ->execute(['course' => $course_id]);
+                $totalInBank = (int)($stmtCountQ->fetchColumn() ?: 0);
+
+                $warningNote = '';
+                if ($totalInBank > 0 && $soCauHoi > $totalInBank) {
+                    $warningNote = " <span class='text-warning-emphasis fw-semibold'>(Lưu ý: khóa học hiện chỉ có <strong>{$totalInBank}</strong> câu, khi thi chỉ lấy tối đa {$totalInBank} câu.)</span>";
+                }
+
+                $message = "<div class='alert alert-success'>Đã nhập thành công <strong>$success_count</strong> câu hỏi và cập nhật đề thi: <strong>$soCauHoi câu / $thoiGianPhut phút</strong>$warningNote</div>";
             } catch (Exception $e) {
+                if ($conn->inTransaction()) {
+                    $conn->rollBack();
+                }
                 fclose($handle);
-                $error = "<div class='alert alert-danger'>Lỗi lưu câu hỏi vào CSDL: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . "</div>";
+                $error = "<div class='alert alert-danger'>Lỗi lưu câu hỏi/đề thi vào CSDL: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . "</div>";
             }
         } else {
             $error = "<div class='alert alert-danger'>Không thể mở file được tải lên.</div>";
@@ -92,7 +163,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'ad
     } elseif ($video_title === '') {
         $error = "<div class='alert alert-danger'>Vui lòng nhập tiêu đề bài giảng video!</div>";
     } else {
-        // Ưu tiên file video nếu có tải lên
         if (!empty($_FILES['video_file']['name']) && is_uploaded_file($_FILES['video_file']['tmp_name'])) {
             $ext = strtolower(pathinfo($_FILES['video_file']['name'], PATHINFO_EXTENSION));
             if ($ext !== 'mp4') {
@@ -119,7 +189,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'ad
 
         if ($error === '' && $finalVideoPath !== '') {
             try {
-                // Đổi tên bảng/cột dưới đây nếu CSDL của Đỗ Thành Nhân dùng tên khác
                 $stmt_video = $conn->prepare("
                     INSERT INTO dbo.VideoBaiGiang (MaKhoaHoc, TieuDe, DuongDanVideo)
                     VALUES (?, ?, ?)
@@ -130,6 +199,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'ad
                 $error = "<div class='alert alert-danger'>Lỗi lưu video vào CSDL (kiểm tra lại tên bảng/cột video): " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . "</div>";
             }
         }
+    }
+}
+
+// Đọc cấu hình BaiThi hiện tại của khóa học đang chọn để hiển thị sẵn trên form
+if ($selectedCourseId > 0) {
+    try {
+        $stmtCfg = $conn->prepare("
+            SELECT TOP 1 TieuDe, SoLuongCauHoi, ThoiGianLamBai
+            FROM dbo.BaiThi
+            WHERE MaKhoaHoc = :course
+            ORDER BY MaBaiThi DESC
+        ");
+        $stmtCfg->execute(['course' => $selectedCourseId]);
+        $cfg = $stmtCfg->fetch(PDO::FETCH_ASSOC);
+        if ($cfg) {
+            $examTitleDefault = (string)($cfg['TieuDe'] ?? $examTitleDefault);
+            $examQuestionsDefault = max(1, min(100, (int)($cfg['SoLuongCauHoi'] ?? 10)));
+            $examDurationDefault = max(1, min(240, (int)($cfg['ThoiGianLamBai'] ?? 15)));
+        }
+    } catch (Exception $e) {
+        // Bỏ qua lỗi đọc cấu hình mặc định nếu bảng chưa có dữ liệu
     }
 }
 ?>
@@ -161,6 +251,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'ad
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </select>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="so_luong_cau_hoi" class="form-label fw-bold">Số Lượng Câu Hỏi Thi:</label>
+                    <input type="number"
+                           id="so_luong_cau_hoi"
+                           name="so_luong_cau_hoi"
+                           class="form-control"
+                           min="1"
+                           max="100"
+                           value="<?php echo (int)($_POST['so_luong_cau_hoi'] ?? $examQuestionsDefault); ?>"
+                           required>
+                    <div class="form-text">Số câu bốc ngẫu nhiên khi học viên vào làm bài.</div>
+                </div>
+                <div class="col-md-6">
+                    <label for="thoi_gian_lam_bai" class="form-label fw-bold">Thời Gian Làm Bài (phút):</label>
+                    <input type="number"
+                           id="thoi_gian_lam_bai"
+                           name="thoi_gian_lam_bai"
+                           class="form-control"
+                           min="1"
+                           max="240"
+                           value="<?php echo (int)($_POST['thoi_gian_lam_bai'] ?? $examDurationDefault); ?>"
+                           required>
+                    <div class="form-text">Đồng hồ đếm ngược tự nộp khi hết giờ.</div>
+                </div>
             </div>
 
             <div class="mb-3">
